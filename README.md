@@ -1,66 +1,35 @@
-# Spleen - Wayland Screen Recorder in Rust 🎬
+# Spleen
 
-Ein schlanker, moderner und performanter Bildschirmrekorder für Wayland (KDE Plasma & andere Wayland-Compositors), geschrieben in **Rust**.
+Lean screen recorder for KDE Plasma 6 on Wayland, written in Rust. Drag the frame, hit record, done.
 
-![Icon](spleenicon.png)
+**[Download the AppImage](https://github.com/eiseneuter/spleen/releases/latest)**
 
-## ✨ Features & Funktionen
+![The recording frame with control bar, pixel counter and record button](screenshots/recording-frame.png)
 
-- **Interaktiver Rahmen im Look des Designs:**
-  - Markanter neongrüner Rahmen mit echten L-Eckmarkierungen.
-  - **Unabhängiges Eck- und Kanten-Resizing:** Jede Ecke und jede Kante lässt sich mit der Maus unabhängig ziehen, ohne dass benachbarte Seiten mitskalieren.
-  - **Freies Verschieben:** Durch Klick auf den Innenbereich lässt sich der gesamte Rahmen nahtlos über den gewünschten Aufnahmebereich bewegen.
-  - **Live-Pixelzähler:** Das zentrierte Badge (z. B. `547 x 420`) aktualisiert sich in Echtzeit bei jeder Größenänderung.
+## Features
 
-- **Kompakte Kontrollleiste (zentriert an der Oberkante):**
-  - **Schließen-Symbol (`✕`):** Beendet die Anwendung direkt.
-  - **Maus-Checkbox:** Schaltet die Sichtbarkeit des Mauszeigers im Video ein/aus.
-  - **Audio-Checkbox:** Rote Status-Checkbox. Zeichnet den Desktop-Sound des aktuellen Audio-Outputs auf (Monitor-Stream).
-  - **Vollbild-Button (`⛶`):** Legt den Rahmen bündig über den gesamten Monitor (Position *und* Größe, via KWin).
-  - **Kanten-Snapping:** Wird der Rahmen beim Verschieben oder Vergrößern bis auf 24 px an eine Bildschirmkante gebracht, rastet er bündig daran ein.
-  - **Ordner-Symbol (`📁`):** Öffnet den Zielordner (`~/Videos/Spleen/`) direkt im Dateimanager (Dolphin).
+- **Just the area you need:** a neon-green frame marks the recording area. Every corner and edge can be dragged on its own, the frame snaps to the screen edges within 24 px, shows its size in pixels live, and one click stretches it across the whole monitor.
+- **Out of the way:** as soon as recording starts, the window disappears completely – the video shows only your content. Stop via the tray icon (it turns red while recording) or the hotkey.
+- **MP4 (H.264) or GIF** at 15, 20, 30 or 60 frames per second. Constant image quality instead of a fixed bitrate – no blocky artifacts during motion; the encoder speed adapts to resolution, frame rate and CPU.
+- **Desktop audio** and **mouse cursor** can be switched on or off.
+- **Global hotkey** Ctrl+Shift+R.
+- **Fast saving:** the save dialog opens while the video is still being finalised; the folder button opens `~/Videos/Spleen/`.
 
-- **Aufnahmeformate & Bildwiederholrate:**
-  - Umschaltung zwischen **MP4 (H.264)** und **GIF (low quality)**.
-  - FPS-Auswahl: **15 / 20 / 30 / 60 fps** (GIF wählt automatisch 15 fps).
-  - **Konstante Qualität (CRF 20) statt fester Bitrate** – keine Klötzchen/Blockartefakte mehr bei Bewegung. Das x264-Speed-Preset wird automatisch anhand Auflösung, FPS und CPU-Kernzahl gewählt, damit die Aufnahme in Echtzeit durchläuft.
+## Requirements
 
-- **Großer Record-Button & Hotkey:**
-  - Zentraler roter Aufnahmeknopf im markanten Design.
-  - Globaler & lokaler Hotkey: **`Ctrl + Shift + R`**.
-  - Sobald die Aufnahme startet, **verschwindet das Programmfenster komplett**, sodass nur der gewünschte Bildschirmbereich aufgenommen wird.
+- KDE Plasma 6 on Wayland (Spleen talks to KWin for the frame and the hotkey, and uses the desktop portal for screen capture).
+- GStreamer (`gst-launch-1.0`) with the PipeWire plugin, the good, bad and ugly plugin sets (x264 is in *ugly*) and gst-libav for audio.
+- ffmpeg, for GIF export only.
 
-- **System-Tray Integration (StatusNotifierItem / KSNI):**
-  - **Normaler Modus:** Zeigt das hinterlegte `spleenicon.png`. Menü enthält *Record* und *Quit*.
-  - **Aufnahme-Modus:** Das Tray-Icon wechselt dynamisch zu einem auffälligen **roten Punkt**, Menü bietet *Stop*.
-  - Bei *Stop* (über Tray oder Hotkey) erscheint das Fenster sofort wieder.
+The AppImage runs on systems with glibc 2.35 or newer and does not need FUSE.
 
-- **Speichern:**
-  - Der *Speichern unter*-Dialog öffnet sich **parallel** zum Finalisieren der Videodatei, statt darauf zu warten – das Speichern fühlt sich dadurch deutlich schneller an.
-  - Liegt das Ziel auf demselben Dateisystem, ist das Ablegen ein reines `rename` und damit sofort erledigt.
-  - Nach Fertigstellung kann die Aufnahme mit einem Klick im Ordner angezeigt werden.
+## Build
 
----
-
-## 🚀 Starten
-
-### Release-Binary ausführen:
 ```bash
-./target/release/spleen
-```
-Oder direkt über das Startmenü / KRunner: **Spleen** eintippen und starten.
-
-### Im Entwicklungsmodus starten:
-```bash
-cargo run --release
+cargo run --release        # run from source
+./build_appimage.sh        # build Spleen-<version>-x86_64.AppImage
 ```
 
----
+How it works: `eframe`/`egui` for the transparent, borderless window, the XDG desktop portal (`ashpd`) and PipeWire for capture, a GStreamer pipeline (`x264enc` in constant-quality mode, `mp4mux`, `pulsesrc` + `avenc_aac`) for encoding, `ksni` for the tray icon, and KWin scripting over D-Bus for geometry and shortcuts.
 
-## 🛠 Technische Details
-
-- **GUI-Toolkit:** `eframe` / `egui` (Hardware-beschleunigt, transparentes und rahmenloses Wayland-Fenster).
-- **Wayland Video-Capture:** `ashpd` (XDG Desktop Portal ScreenCast) & PipeWire.
-- **Video- & Audio-Pipeline:** GStreamer (`pipewiresrc`, `videocrop`, `queue`, `videorate`, `x264enc` im CRF-Modus, `h264parse`, `mp4mux`, `pulsesrc`, `avenc_aac`). Ein `queue` entkoppelt Capture- und Encoder-Thread, damit sich keine Frames stauen und die Datei beim Stoppen sofort fertig ist.
-- **Tray-System:** `ksni` (Freedesktop / KDE StatusNotifierItem Protokoll).
-- **Globale Shortcuts & Geometrie:** KWin D-Bus Scripting Bridge.
+A more detailed description in German is in [README.de.md](README.de.md).
