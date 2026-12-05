@@ -1,0 +1,5 @@
+target/
+*.AppImage
+*.appimage
+# enthält lokale Pfade
+spleen.desktop
